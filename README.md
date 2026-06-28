@@ -2,43 +2,147 @@
 
 A build pipeline that assembles Markdown-based behavioral guidelines into installable steering packages for AI coding assistants.
 
+Write your AI instructions once in `brain/` — the pipeline distributes them automatically to every AI assistant you use.
+
 ---
 
-## What it does
+## Supported AI Assistants
 
-You write AI instructions once in `brain/`.
-The build pipeline distributes them to every AI assistant you use.
+| Assistant | How it receives the instructions |
+|---|---|
+| **Kiro** | `~/.kiro/steering/` |
+| **Antigravity** | `~/.agents/brain/` |
+| **GitHub Copilot** (VS Code) | `.github/copilot-instructions.md` in the open workspace |
+| **Cursor** | `.github/copilot-instructions.md` in the open workspace |
+| **WindSurf** | `.github/copilot-instructions.md` in the open workspace |
 
+---
+
+## Method 1 — One Double-Click Install (Recommended)
+
+This is the easiest way. One file does everything automatically:
+- Checks Node.js is installed
+- Builds all packages
+- Detects which AI assistants are on your machine
+- Creates a backup of existing configurations
+- Installs to every detected assistant
+- Saves a log file
+
+### Windows
+
+> Double-click `install\setup.bat`
+
+Or from a terminal:
+
+```bat
+cd path\to\ai-workspace
+install\setup.bat
 ```
-brain/  ←  single source of truth
-  ↓
-npm run all
-  ↓
-dist/kiro/          →  Kiro AI
-dist/antigravity/   →  Antigravity AI
-dist/copilot/       →  GitHub Copilot
-```
 
----
-
-## Requirements
-
-- Node.js ≥ 18.0.0
-
----
-
-## Quick Start
+### Linux / macOS
 
 ```bash
-# 1. Build all packages
-npm run all
-
-# 2. Install to your AI assistants (Windows)
-install\install.bat
-
-# 3. Verify the build
-npm test
+cd path/to/ai-workspace
+bash install/setup.sh
 ```
+
+That's it. The script detects everything automatically and reports what it installed.
+
+---
+
+## Method 2 — Manual Step by Step
+
+Use this if you want full control, or if you only want to install for one specific tool.
+
+### Requirements
+
+- [Node.js](https://nodejs.org) version 18 or higher
+- [Git](https://git-scm.com)
+
+### Step 1 — Clone
+
+```bash
+git clone https://github.com/shireff/ai-workspace.git
+cd ai-workspace
+```
+
+### Step 2 — Build
+
+```bash
+npm run all
+```
+
+This generates everything in `dist/` and writes `.github/copilot-instructions.md`.
+
+### Step 3 — Install per assistant
+
+#### Kiro
+
+**Windows:**
+```bat
+install\install-kiro.bat
+```
+
+**Linux / macOS:**
+```bash
+bash install/install-kiro.sh
+```
+
+Copies `brain/` → `~/.kiro/steering/`
+
+Kiro reads every `.md` file in that folder as a steering rule — applied automatically to every session.
+
+---
+
+#### Antigravity
+
+**Windows:**
+```bat
+install\install-antigravity.bat
+```
+
+**Linux / macOS:**
+```bash
+bash install/install-antigravity.sh
+```
+
+Copies `brain/` → `~/.agents/brain/`
+
+---
+
+#### GitHub Copilot (VS Code) / Cursor / WindSurf
+
+No extra install step needed.
+
+After `npm run all`, the file `.github/copilot-instructions.md` is written directly inside this repository. VS Code, Cursor, and WindSurf read it automatically when you open this folder.
+
+**To verify it is working:**
+1. Open VS Code (or Cursor or WindSurf) in this folder
+2. Press `Ctrl+Shift+P` → **Reload Window**
+3. Open Copilot Chat (`Ctrl+Shift+I`)
+4. Ask: `What is your identity and primary stack?`
+
+Expected answer: *React 19, Next.js 15, TypeScript, TanStack Query, Zustand, React Hook Form, Zod, Tailwind CSS*
+
+If you get a generic answer, press `Ctrl+Shift+P` → **Reload Window** and try again.
+
+---
+
+## Updating
+
+To pull the latest brain files and reinstall to all tools:
+
+**Windows:**
+```bat
+install\update.bat
+```
+
+**Linux / macOS:**
+```bash
+bash install/update.sh
+```
+
+This runs `git pull` then syncs all detected targets.
 
 ---
 
@@ -48,117 +152,72 @@ npm test
 |---|---|
 | `npm run all` | Full build — clean + all packages |
 | `npm run clean` | Remove `dist/` |
-| `npm run brain` | Merge all brain files → `dist/brain.md` |
+| `npm run brain` | Merge brain files → `dist/brain.md` |
 | `npm run manifest` | Generate `dist/manifest.json` |
 | `npm run kiro` | Build Kiro package → `dist/kiro/` |
 | `npm run antigravity` | Build Antigravity package → `dist/antigravity/` |
-| `npm run copilot` | Build Copilot package → `dist/copilot/` |
+| `npm run copilot` | Build Copilot package → `.github/` + `dist/copilot/` |
 | `npm run installers` | Copy install scripts → `dist/install/` |
-| `npm run readme` | Generate `dist/README.md` |
 | `npm run release` | Same as `all` with step-by-step logging |
-| `npm test` | Validate build output integrity |
+| `npm test` | Validate build output (31 tests) |
 
 ---
 
-## Install Scripts (Windows)
+## Adding Brain Content
 
-Located in `install/`:
+### Add a file to an existing section
 
-| Script | Description |
-|---|---|
-| `install.bat` | Smart installer — auto-detects Kiro + Antigravity, runs backup first |
-| `install-kiro.bat` | Install to `~/.kiro/steering/` |
-| `install-antigravity.bat` | Install to `~/.agents/brain/` |
-| `sync.bat` | Run both installers |
-| `update.bat` | `git pull` then sync |
-| `backup.bat` | Backup existing installations before overwriting |
+```bash
+echo "# My Rule" > brain/frontend/my-rule.md
+npm run all
+```
 
----
+All assistants update on the next install.
 
-## Adding a Brain Section
+### Add a new section
 
-1. Create a folder under `brain/`:
-   ```
-   brain/testing/
-   ```
-
-2. Add `.md` files:
+1. Create the folder and files:
    ```
    brain/testing/vitest.md
-   brain/testing/testing-library.md
    ```
 
-3. Register the section in `generators/config.cjs`:
+2. Register in `generators/config.cjs`:
    ```js
-   const sections = [
-     "core", "frontend", "backend",
-     "json", "review", "thinking",
-     "testing",  // ← add here
-   ];
+   const sections = ["core", "frontend", "backend", "json", "review", "thinking", "testing"];
    ```
 
-4. Build:
+3. Build and reinstall:
    ```bash
    npm run all
+   install\setup.bat     # Windows
+   bash install/setup.sh # Linux / macOS
    ```
-
-All packages update automatically.
-
----
-
-## Adding a New AI Target
-
-1. Create `generators/build-{target}.cjs` using the pattern from `build-kiro.cjs`.
-2. Add the script to `package.json`:
-   ```json
-   "mytarget": "node generators/build-mytarget.cjs"
-   ```
-3. Add it to the `commands` array in `build-release.cjs`.
-4. Add it to the `all` script in `package.json`.
-5. Create `install/install-{target}.bat`.
 
 ---
 
 ## Folder Structure
 
 ```
-package/
-├── brain/          ← Source of truth (Markdown guidelines)
-│   ├── core/
-│   ├── frontend/
-│   ├── backend/    ← Future section
-│   ├── json/
-│   ├── review/
-│   └── thinking/
-├── generators/     ← Build pipeline (Node.js CJS)
-│   ├── config.cjs  ← Central paths + section list
-│   ├── utils.cjs   ← Shared: walk, read, write, copyDir, getBrainFiles
-│   └── build-*.cjs ← One script per output target
-├── install/        ← Windows deployment scripts
-├── tests/          ← Build output validation
-└── dist/           ← Generated output (gitignored)
+├── brain/          ← Source of truth (26 Markdown files)
+│   ├── core/       ← identity, mission, quality, workflow
+│   ├── frontend/   ← React, Next.js, TypeScript, Zod, TanStack Query...
+│   ├── backend/    ← Server Actions, API design, environment variables
+│   ├── json/       ← JSON, OpenAPI, schemas
+│   ├── review/     ← architecture, refactoring, code review
+│   └── thinking/   ← planning, reasoning, ponytail
+├── generators/     ← Build pipeline (Node.js)
+├── install/        ← Deployment scripts (.bat + .sh)
+│   ├── setup.bat   ← ONE-CLICK INSTALLER for Windows
+│   └── setup.sh    ← ONE-CLICK INSTALLER for Linux/macOS
+├── tests/          ← Build validation (31 tests)
+├── .github/        ← Generated: copilot-instructions.md
+└── dist/           ← Generated output (rebuilt by npm run all)
 ```
-
----
-
-## Git Branching
-
-This project uses [Gitflow](https://nvie.com/posts/a-successful-git-branching-model/):
-
-| Branch | Purpose |
-|---|---|
-| `main` | Stable releases only (tagged) |
-| `develop` | Integration branch |
-| `feature/*` | New brain content or generator features |
-| `bugfix/*` | Bug fixes |
-| `release/*` | Release preparation |
-| `hotfix/*` | Urgent fixes on top of main |
 
 ---
 
 ## Further Reading
 
-- [PROJECT_KNOWLEDGE.md](../PROJECT_KNOWLEDGE.md) — Deep technical reference for contributors and AI agents
 - [ARCHITECTURE.md](../ARCHITECTURE.md) — System diagrams and data flow
-- [CONTRIBUTING.md](../CONTRIBUTING.md) — How to contribute
-- [ROADMAP.md](../ROADMAP.md) — Future plans
+- [CONTRIBUTING.md](CONTRIBUTING.md) — How to contribute and add sections
+- [PROJECT_KNOWLEDGE.md](../PROJECT_KNOWLEDGE.md) — Deep technical reference
