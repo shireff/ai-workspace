@@ -17,7 +17,7 @@ These instructions apply to the entire workspace.
 `;
 
   for (const file of files) {
-    // Use section/filename as the header (e.g. "frontend/react") to preserve context
+    // section/filename headers preserve context (e.g. "frontend/react")
     const relative = path
       .relative(config.brainRoot, file)
       .replace(/\\/g, "/")
@@ -29,22 +29,32 @@ These instructions apply to the entire workspace.
     output += "\n";
   }
 
-  const dest = path.join(
+  // 1. Write to dist/ (for install scripts and release artifacts)
+  const distDest = path.join(
     config.distRoot,
     "copilot",
     ".github",
     "copilot-instructions.md"
   );
+  write(distDest, output);
 
-  write(dest, output);
+  // 2. Write directly to workspace .github/ so VS Code Copilot
+  //    discovers it without requiring a manual install step.
+  const workspaceDest = path.join(
+    config.workspaceRoot,
+    ".github",
+    "copilot-instructions.md"
+  );
+  write(workspaceDest, output);
 
   console.log("");
   console.log("============================");
   console.log(" Copilot Package Generated");
   console.log("============================");
   console.log("");
-  console.log(`  Files  : ${files.length}`);
-  console.log(`  Output : ${dest}`);
+  console.log(`  Files      : ${files.length}`);
+  console.log(`  dist       : ${distDest}`);
+  console.log(`  workspace  : ${workspaceDest}`);
   console.log("");
 } catch (err) {
   console.error(`\n[build-copilot] Failed: ${err.message}`);
