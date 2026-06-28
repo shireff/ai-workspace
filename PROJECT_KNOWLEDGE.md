@@ -1,237 +1,241 @@
-# PROJECT KNOWLEDGE
+# Project Knowledge
 
-> المرجع الأساسي لأي شخص أو AI Agent بيتعامل مع المشروع لأول مرة.
-> اقرأه كامل قبل أي تعديل.
-> آخر تحديث: 2026-06-28 — بعد refactor كامل للـ v1.0.0
-
----
-
-## 1. ما هو هذا المشروع؟
-
-**AI Workspace** هو build pipeline يجمع Markdown guidelines ("brain files") ويوزعها كحزم جاهزة لعدة AI Coding Assistants.
-
-```
-brain/ (source of truth)
-    ↓  npm run all
-generators/ (build pipeline)
-    ↓
-dist/ (generated — gitignored)
-    ↓
-install/ (deployment scripts)
-    ↓
-~/.kiro/steering/           ← Kiro AI
-~/.agents/brain/            ← Antigravity AI
-.github/copilot-instructions.md  ← GitHub Copilot
-```
+> Reference document for contributors and AI agents.
+> Read this before making any changes.
+> Last updated: v2.0.0
 
 ---
 
-## 2. Structure Map
+## What Is This Project?
+
+AI Workspace is a **build pipeline** that assembles Markdown-based behavioral guidelines into installable steering packages for AI coding assistants.
+
+You write instructions once in `brain/`. The pipeline distributes them automatically to every AI assistant you use.
 
 ```
-package/
-├── brain/                  ← Source of Truth
-│   ├── core/               ← 4 files: brain, identity, quality, workflow
-│   ├── frontend/           ← 10 files: react, nextjs, typescript, zod...
-│   ├── backend/            ← Future section (فاضي — planned v1.1)
-│   ├── json/               ← 3 files: json-expert, openapi, schema
-│   ├── review/             ← 3 files: architecture, refactor, review
-│   └── thinking/           ← 3 files: planning, ponytail, reasoning
+brain/  (single source of truth)
+    ↓
+npm run all
+    ↓
+dist/kiro/          →  Kiro AI          (~/.kiro/steering/)
+dist/antigravity/   →  Antigravity AI   (~/.agents/brain/)
+dist/copilot/       →  GitHub Copilot   (.github/copilot-instructions.md)
+```
+
+---
+
+## Repository Structure
+
+```
+ai-workspace/
 │
-├── generators/             ← Build Pipeline
-│   ├── config.cjs          ← paths (root, brainRoot, distRoot) + sections[]
-│   ├── utils.cjs           ← ensureDir, walk, read, write, copyDir, getBrainFiles
-│   ├── build-clean.cjs     ← rmSync(distRoot)
-│   ├── build-brain.cjs     ← merge all → dist/brain.md
-│   ├── build-manifest.cjs  ← index → dist/manifest.json
-│   ├── build-kiro.cjs      ← section copy → dist/kiro/
-│   ├── build-antigravity.cjs ← full mirror → dist/antigravity/
-│   ├── build-copilot.cjs   ← merge → dist/copilot/.github/copilot-instructions.md
-│   ├── build-installers.cjs ← copy .bat → dist/install/
-│   ├── build-readme.cjs    ← dynamic README → dist/README.md
-│   └── build-release.cjs   ← execSync each step with error handling
+├── brain/                    Source of truth — 26 Markdown guidelines
+│   ├── core/                 identity, mission, quality, workflow
+│   ├── frontend/             React, Next.js, TypeScript, Zod, TanStack Query...
+│   ├── backend/              Server Actions, API design, environment variables
+│   ├── json/                 JSON, OpenAPI, schemas
+│   ├── review/               architecture, refactoring, code review
+│   └── thinking/             planning, reasoning, ponytail
 │
-├── install/
-│   ├── install.bat         ← Smart installer (auto-detect + backup + log)
-│   ├── install-kiro.bat    ← xcopy brain → ~/.kiro/steering/
-│   ├── install-antigravity.bat ← xcopy brain → ~/.agents/brain/
-│   ├── sync.bat            ← call both installers (uses %~dp0)
-│   ├── update.bat          ← git pull then sync
-│   ├── backup.bat          ← backup existing installs with timestamp
-│   ├── backup/             ← backup destination
-│   └── logs/               ← install log files
+├── generators/               Build pipeline (Node.js CJS)
+│   ├── config.cjs            Central config: paths + sections[]
+│   ├── utils.cjs             Shared: walk, read, write, copyDir, getBrainFiles
+│   ├── build-clean.cjs       Delete dist/
+│   ├── build-brain.cjs       Merge all brain files → dist/brain.md
+│   ├── build-manifest.cjs    Index of brain files → dist/manifest.json
+│   ├── build-kiro.cjs        Copy by section → dist/kiro/
+│   ├── build-antigravity.cjs Full mirror → dist/antigravity/
+│   ├── build-copilot.cjs     Merge → .github/ + dist/copilot/
+│   ├── build-installers.cjs  Copy install scripts → dist/install/
+│   ├── build-readme.cjs      Dynamic README → dist/README.md
+│   └── build-release.cjs     Run all steps in order with error handling
+│
+├── install/                  Deployment scripts
+│   ├── setup.bat             ONE-CLICK installer — Windows
+│   ├── setup.sh              ONE-CLICK installer — Linux / macOS
+│   ├── install-kiro.bat/sh   Install to Kiro only
+│   ├── install-antigravity.bat/sh  Install to Antigravity only
+│   ├── inject-vscode-settings.js   Inject Copilot instructions globally
+│   ├── inject-cody-settings.js     Inject brain into Cody AI
+│   ├── remove-vscode-injections.js Remove all injected settings
+│   ├── sync.bat/sh           Run both installers
+│   ├── update.bat/sh         git pull then sync
+│   └── backup.bat/sh         Timestamped backup before overwriting
 │
 ├── tests/
-│   └── build.test.cjs      ← 14 tests validating all dist output
+│   ├── utils.test.cjs        17 unit tests for utils.cjs
+│   └── build.test.cjs        14 integration tests for dist/ output
 │
-├── dist/                   ← Generated (gitignored — never commit)
-│
-├── .vscode/
-│   ├── settings.json       ← Copilot instructions path, formatter, excludes
-│   ├── extensions.json     ← Prettier, Copilot, markdownlint
-│   └── tasks.json          ← Build All, Clean, Test, Release tasks
+├── rules/                    Standalone AI rule files
+├── prompts/                  Prompt templates for code generation
+├── snippets/                 Reusable TypeScript / React snippets
+├── templates/                Production-ready starter files
+├── workspace/                Config references (tsconfig, eslint, next.config)
+├── scripts/                  Developer automation guides
+├── skills/                   AI skill guides (Refactor, Debug, Plan)
+├── reviews/                  Code review templates
 │
 ├── .github/
-│   └── workflows/
-│       └── build.yml       ← CI: build + test on push/PR
+│   ├── copilot-instructions.md   Auto-generated — VS Code reads this
+│   └── workflows/build.yml       CI: build + test + release on push
 │
-├── .nvmrc                  ← Node 18
-├── package.json            ← scripts + engines (node >=18)
-└── README.md               ← Full documentation
+├── .vscode/
+│   ├── settings.json         Copilot instructions path, formatter, excludes
+│   ├── extensions.json       Recommended extensions
+│   └── tasks.json            Build All, Test, Clean, Release tasks
+│
+├── dist/                     Generated output — gitignored, never commit
+├── package.json              npm scripts + Node engine requirement
+├── .nvmrc                    Node 18
+├── .editorconfig             Consistent formatting
+├── .gitattributes            LF for .sh, CRLF for .bat
+└── CHANGELOG.md              Version history
 ```
 
 ---
 
-## 3. Generator Contracts
-
-كل generator لازم:
-
-```
-✅ يستورد config.cjs لكل الـ paths
-✅ يستورد utils.cjs لكل الـ file operations
-✅ يلف الـ logic في try/catch مع process.exit(1) عند الفشل
-✅ يطبع output path + file count عند النجاح
-✅ لا يستخدم path.resolve("dist") أو hardcoded section names
-```
-
----
-
-## 4. Build Pipeline — الترتيب الكامل
+## Build Pipeline Order
 
 ```
 npm run all
 │
-├─ clean        → fs.rmSync(distRoot)
-├─ brain        → getBrainFiles() → merge → dist/brain.md (23 files)
-├─ manifest     → getBrainFiles() → index → dist/manifest.json (23 entries)
-├─ kiro         → copyDir(brain/section, dist/kiro/section) per section
-├─ antigravity  → copyDir(brainRoot, dist/antigravity) — full mirror
-├─ copilot      → getBrainFiles() → merge → dist/copilot/.github/copilot-instructions.md
-├─ installers   → copyFileSync(install/*.bat → dist/install/) — skips empty files
-└─ readme       → dynamic README from manifest + package.json → dist/README.md
+├── clean        →  delete dist/
+├── brain        →  getBrainFiles() → merge → dist/brain.md
+├── manifest     →  getBrainFiles() → index → dist/manifest.json
+├── kiro         →  copyDir per section → dist/kiro/
+├── antigravity  →  copyDir full mirror → dist/antigravity/
+├── copilot      →  merge → .github/copilot-instructions.md + dist/copilot/
+├── installers   →  copy install scripts → dist/install/
+└── readme       →  dynamic README from manifest → dist/README.md
 ```
 
 ---
 
-## 5. utils.cjs — الـ API الكامل
+## Generator Rules
+
+Every generator must:
+
+- Import `config.cjs` for all paths — never hardcode `"dist"` or section names
+- Import `utils.cjs` for all file operations — never use `fs` directly
+- Wrap logic in `try/catch` with `process.exit(1)` on failure
+- Print output path and file count on success
+
+---
+
+## utils.cjs API
 
 ```js
-ensureDir(dir)                     // mkdirSync recursive
-walk(dir)                          // recursive file list — returns [] if dir missing
-read(file)                         // readFileSync utf8
-write(file, content)               // ensureDir + writeFileSync
-copyDir(src, dest)                 // walk(src) + copyFileSync each file
-getBrainFiles(root, sections)      // sections-ordered, alphabetically sorted file list
+ensureDir(dir)                    // mkdirSync recursive
+walk(dir)                         // returns [] if dir missing
+read(file)                        // readFileSync utf8
+write(file, content)              // ensureDir + writeFileSync
+copyDir(src, dest)                // walk(src) → copyFileSync each file
+getBrainFiles(root, sections)     // sections-ordered, alpha-sorted file list
 ```
 
 ---
 
-## 6. كيف تضيف Brain Section جديدة؟
-
-```
-1. أنشئ folder: brain/testing/
-2. أضف ملفات: brain/testing/vitest.md  brain/testing/testing-library.md
-3. في config.cjs أضف "testing" لـ sections[]
-4. npm run all && npm test
-```
-
-كل الحزم (brain.md, manifest, kiro, antigravity, copilot) تتحدث تلقائياً.
-
----
-
-## 7. كيف تضيف AI Assistant جديد؟
-
-```
-1. أنشئ generators/build-{target}.cjs  (استخدم config + utils)
-2. في package.json أضف: "mytarget": "node generators/build-mytarget.cjs"
-3. في build-release.cjs أضف "npm run mytarget" للـ commands array
-4. في package.json أضف للـ all script
-5. أنشئ install/install-{target}.bat
-6. في build-installers.cjs أضف الـ .bat للـ installers array
-7. في tests/build.test.cjs أضف assertion للـ output الجديد
-```
-
----
-
-## 8. Git State (بعد الـ Refactor)
-
-```
-Tracked files (git ls-files):
-  .gitignore
-  README.md
-  brain/**/*.md     ← 23 source files
-  generators/**     ← 11 scripts (build-brain-old.cjs محذوف)
-  install/*.bat
-  package.json
-
-NOT tracked (local only):
-  dist/             ← gitignored ✅
-  .vscode/          ← gitignored ✅
-  node_modules/     ← gitignored ✅
-
-Ghost files removed from git:
-  cd, tree, node, npm, ai-workspace@1.0.0
-```
-
----
-
-## 9. VS Code + GitHub Copilot
-
-```
-settings.json → github.copilot.chat.codeGeneration.instructions
-             → file: dist/copilot/.github/copilot-instructions.md
-
-الـ copilot-instructions.md يُولَّد من:
-  npm run copilot  (أو npm run all)
-
-يحتوي على كل brain files مدمجة بـ ## section/filename headers
-```
-
----
-
-## 10. Tests
+## How to Add a Brain Section
 
 ```bash
-npm run all   # build أولاً
-npm test      # 14 tests
+# 1. Create the folder and files
+mkdir brain/testing
+echo "# Vitest" > brain/testing/vitest.md
 
-Tests cover:
-  Source integrity (2 tests)
-  dist/brain.md (2 tests)
-  dist/manifest.json (4 tests)
-  dist/kiro/ (2 tests)
-  dist/antigravity/ (2 tests)
-  dist/copilot/ (2 tests)
+# 2. Register in generators/config.cjs
+const sections = ["core", "frontend", "backend", "json", "review", "thinking", "testing"];
+
+# 3. Build and verify
+npm run all
+npm test
+```
+
+All packages update automatically — Kiro, Antigravity, Copilot.
+
+---
+
+## How to Add a New AI Target
+
+1. Create `generators/build-{target}.cjs` — use `config.cjs` + `utils.cjs`
+2. Add to `package.json` scripts: `"mytarget": "node generators/build-mytarget.cjs"`
+3. Add `"npm run mytarget"` to `build-release.cjs` commands array
+4. Add to the `all` script in `package.json`
+5. Create `install/install-{target}.bat` and `install/install-{target}.sh`
+6. Add both files to the `installers` array in `build-installers.cjs`
+7. Add assertions in `tests/build.test.cjs`
+
+---
+
+## npm Scripts
+
+| Command | Description |
+|---|---|
+| `npm run all` | Full build |
+| `npm run clean` | Delete dist/ |
+| `npm run brain` | Build brain.md |
+| `npm run manifest` | Build manifest.json |
+| `npm run kiro` | Build Kiro package |
+| `npm run antigravity` | Build Antigravity package |
+| `npm run copilot` | Build Copilot package |
+| `npm run installers` | Copy install scripts |
+| `npm run release` | Full build with logging |
+| `npm test` | Run 31 tests |
+| `npm run inject-vscode` | Inject Copilot instructions globally |
+| `npm run inject-cody` | Inject brain into Cody AI |
+| `npm run inject-all` | Inject both |
+
+---
+
+## Tests
+
+```
+npm run all   # build first
+npm test      # 31 tests total
+
+Coverage:
+  utils.cjs unit tests    17  (ensureDir, walk, read/write, copyDir, getBrainFiles)
+  dist/ integration       14  (brain.md, manifest.json, kiro/, antigravity/, copilot/)
 ```
 
 ---
 
-## 11. CI/CD
+## CI / CD
+
+`.github/workflows/build.yml` triggers on:
+- Push to `main` or `develop`
+- Push of any `v*` tag
+- Pull requests to `main`
+
+Steps:
+1. Checkout + Node 18 setup
+2. `npm run all`
+3. `npm test`
+4. Verify `dist/brain.md` is non-empty
+5. Verify manifest entry count
+6. Upload `dist/` as artifact (7 days)
+7. Create GitHub Release on tag push (requires `contents: write` permission)
+
+---
+
+## Git Branching
 
 ```
-.github/workflows/build.yml
-  Triggers: push to main/develop, PR to main
-  Steps:
-    1. checkout
-    2. node setup (from .nvmrc = 18)
-    3. npm run all
-    4. npm test
-    5. verify dist/brain.md non-empty
-    6. verify manifest entry count
-    7. upload dist/ as artifact (7 days retention)
+main      →  stable releases only (tagged)
+develop   →  integration branch
+feature/* →  new brain content or features
+bugfix/*  →  bug fixes
 ```
 
 ---
 
-## 12. للـ AI Agent — قواعد التعامل مع المشروع
+## Rules for AI Agents
 
-```
-قبل أي تعديل:
-  1. اقرأ هذا الملف.
-  2. اقرأ config.cjs لفهم البنية.
-  3. اقرأ utils.cjs قبل أي fs operation — الـ API موجود.
-  4. كل generator يستخدم config + utils.
-  5. لا تعدّل brain/ بدون npm run all + npm test بعدين.
-  6. لا تضيف dist/ لـ git.
-  7. لا تضيف ghost files للـ root.
-```
+Before any change:
+
+1. Read this file.
+2. Read `generators/config.cjs` to understand paths.
+3. Read `generators/utils.cjs` before any file operation.
+4. Every generator uses `config` + `utils` — no exceptions.
+5. Never modify `brain/` without running `npm run all && npm test` after.
+6. Never add `dist/` to git.
+7. Never commit ghost files (empty files with no extension at repo root).
