@@ -50,9 +50,35 @@ if (!fs.existsSync(BRAIN_FILE)) {
 
 let content = fs.readFileSync(SETTINGS, "utf8");
 
-if (content.includes("copilot-instructions.md")) {
-  console.log("[skip] Copilot instructions already present in VS Code settings.");
+// Check if already injected with the correct path
+if (content.includes(BRAIN_FILE)) {
+  console.log("[skip] Copilot instructions already up-to-date in VS Code settings.");
   console.log("       File:", SETTINGS);
+  process.exit(0);
+}
+
+// If injected but with a stale/wrong path — update it
+const stalePattern = /["']file["']\s*:\s*["'][^"']*copilot-instructions\.md["']/g;
+if (stalePattern.test(content)) {
+  console.log("Updating stale Copilot instructions path...");
+  const backup = SETTINGS + ".backup-" + Date.now();
+  fs.copyFileSync(SETTINGS, backup);
+  const updated = content.replace(
+    /("file"\s*:\s*")[^"]*copilot-instructions\.md"/g,
+    `$1${BRAIN_FILE}"`
+  );
+  fs.writeFileSync(SETTINGS, updated, "utf8");
+  console.log("");
+  console.log("======================================");
+  console.log(" VS Code Copilot Instructions Updated");
+  console.log("======================================");
+  console.log("");
+  console.log("  Settings : " + SETTINGS);
+  console.log("  Brain    : " + BRAIN_FILE);
+  console.log("  Backup   : " + backup);
+  console.log("");
+  console.log("  Next step: Ctrl+Shift+P → Reload Window");
+  console.log("");
   process.exit(0);
 }
 
