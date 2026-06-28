@@ -19,6 +19,8 @@
     "all": "npm run clean && npm run brain && npm run manifest && npm run kiro && npm run antigravity && npm run copilot && npm run installers && npm run readme",
     "release": "node generators/build-release.cjs",
     "test": "node tests/utils.test.cjs && node tests/build.test.cjs",
-    "inject-vscode": "node install/inject-vscode-settings.js"
+    "inject-vscode": "node install/inject-vscode-settings.js",
+    "inject-cody": "node install/inject-cody-settings.js",
+    "inject-all": "node install/inject-vscode-settings.js && node install/inject-cody-settings.js"
   }
 }

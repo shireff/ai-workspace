@@ -123,9 +123,19 @@ call :log ""
 call :log "Injecting Copilot instructions into VS Code global settings..."
 node "%ROOT%\install\inject-vscode-settings.js" >> "%LOG_FILE%" 2>&1
 if %ERRORLEVEL% equ 0 (
-    call :log "  VS Code global settings updated."
+    call :log "  VS Code Copilot settings updated."
 ) else (
-    call :log "  [skip] Could not update VS Code settings (not installed or already set)."
+    call :log "  [skip] Could not update VS Code Copilot settings."
+)
+
+rem ── Inject Cody AI settings ───────────────────────────────────────────────
+call :log ""
+call :log "Injecting brain instructions into Cody AI settings..."
+node "%ROOT%\install\inject-cody-settings.js" >> "%LOG_FILE%" 2>&1
+if %ERRORLEVEL% equ 0 (
+    call :log "  Cody AI settings updated."
+) else (
+    call :log "  [skip] Could not update Cody AI settings."
 )
 
 rem ── Summary ──────────────────────────────────────────────────────────────────
