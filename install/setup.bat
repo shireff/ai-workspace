@@ -118,6 +118,16 @@ if not exist "%ROOT%\.github" mkdir "%ROOT%\.github"
 copy /Y "%ROOT%\dist\copilot\.github\copilot-instructions.md" "%ROOT%\.github\copilot-instructions.md" >nul
 call :log "  Done -> %ROOT%\.github\copilot-instructions.md"
 
+rem ── Inject global VS Code settings ──────────────────────────────────────────
+call :log ""
+call :log "Injecting Copilot instructions into VS Code global settings..."
+node "%ROOT%\install\inject-vscode-settings.js" >> "%LOG_FILE%" 2>&1
+if %ERRORLEVEL% equ 0 (
+    call :log "  VS Code global settings updated."
+) else (
+    call :log "  [skip] Could not update VS Code settings (not installed or already set)."
+)
+
 rem ── Summary ──────────────────────────────────────────────────────────────────
 call :log ""
 call :log "========================================"
