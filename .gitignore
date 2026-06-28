@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+install/logs/
+install/backup/
+
+# Legacy nested package folder — replaced by root repo
+package/

@@ -1,0 +1,24 @@
+{
+  "name": "ai-workspace",
+  "version": "1.0.0",
+  "description": "Build pipeline for AI coding assistant steering instructions",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "clean": "node generators/build-clean.cjs",
+    "brain": "node generators/build-brain.cjs",
+    "manifest": "node generators/build-manifest.cjs",
+    "kiro": "node generators/build-kiro.cjs",
+    "antigravity": "node generators/build-antigravity.cjs",
+    "copilot": "node generators/build-copilot.cjs",
+    "installers": "node generators/build-installers.cjs",
+    "readme": "node generators/build-readme.cjs",
+    "all": "npm run clean && npm run brain && npm run manifest && npm run kiro && npm run antigravity && npm run copilot && npm run installers && npm run readme",
+    "release": "node generators/build-release.cjs",
+    "test": "node tests/utils.test.cjs && node tests/build.test.cjs",
+    "inject-vscode": "node install/inject-vscode-settings.js"
+  }
+}
