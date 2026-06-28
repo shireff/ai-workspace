@@ -102,6 +102,15 @@ cp "${ROOT}/dist/copilot/.github/copilot-instructions.md" \
    "${ROOT}/.github/copilot-instructions.md"
 log "  Done -> ${ROOT}/.github/copilot-instructions.md"
 
+# ── Inject global VS Code settings ───────────────────────────────────────────
+log ""
+log "Injecting Copilot instructions into VS Code global settings..."
+if node "${SCRIPT_DIR}/inject-vscode-settings.js" >> "${LOG_FILE}" 2>&1; then
+  log "  VS Code global settings updated."
+else
+  log "  [skip] Could not update VS Code settings."
+fi
+
 # ── Summary ───────────────────────────────────────────────────────────────────
 log ""
 log "========================================"

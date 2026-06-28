@@ -11,6 +11,7 @@ const installers = [
   "sync.bat",
   "update.bat",
   "backup.bat",
+  "inject-vscode-settings.js",
   "install-kiro.sh",
   "install-antigravity.sh",
   "install.sh",
