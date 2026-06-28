@@ -1,6 +1,6 @@
 {
   "name": "ai-workspace",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Build pipeline for AI coding assistant steering instructions",
   "private": true,
   "type": "commonjs",
