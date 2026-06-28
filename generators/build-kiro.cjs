@@ -1,54 +1,38 @@
 const fs = require("fs");
 const path = require("path");
 
-const ROOT = path.join(__dirname, "..");
-const DIST = path.join(ROOT, "dist");
-const OUTPUT = path.join(DIST, "kiro");
+const config = require("./config.cjs");
+const { copyDir } = require("./utils.cjs");
 
-fs.rmSync(OUTPUT, {
-    recursive: true,
-    force: true
-});
+try {
+  const output = path.join(config.distRoot, "kiro");
 
-fs.mkdirSync(OUTPUT, {
-    recursive: true
-});
+  // Remove stale output before rebuilding
+  fs.rmSync(output, { recursive: true, force: true });
+  fs.mkdirSync(output, { recursive: true });
 
-const folders = [
-    "core",
-    "frontend",
-    "json",
-    "review",
-    "thinking"
-];
+  let copiedSections = 0;
 
-for (const folder of folders) {
-    const source = path.join(ROOT, "brain", folder);
+  for (const section of config.sections) {
+    const source = path.join(config.brainRoot, section);
 
     if (!fs.existsSync(source)) {
-        continue;
+      continue;
     }
 
-    const destination = path.join(OUTPUT, folder);
+    copyDir(source, path.join(output, section));
+    copiedSections++;
+  }
 
-    fs.mkdirSync(destination, {
-        recursive: true
-    });
-
-    const files = fs.readdirSync(source);
-
-    for (const file of files) {
-        fs.copyFileSync(
-            path.join(source, file),
-            path.join(destination, file)
-        );
-    }
+  console.log("");
+  console.log("============================");
+  console.log(" Kiro Package Generated");
+  console.log("============================");
+  console.log("");
+  console.log(`  Sections : ${copiedSections}`);
+  console.log(`  Output   : ${output}`);
+  console.log("");
+} catch (err) {
+  console.error(`\n[build-kiro] Failed: ${err.message}`);
+  process.exit(1);
 }
-
-console.log("");
-console.log("============================");
-console.log(" Kiro Package Generated");
-console.log("============================");
-console.log("");
-console.log(OUTPUT);
-console.log("");

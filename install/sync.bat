@@ -1,12 +1,19 @@
 @echo off
+title AI Workspace - Sync
 
-call install-kiro.bat
+echo.
+echo ===============================
+echo  AI Workspace Sync
+echo ===============================
+echo.
 
-call install-antigravity.bat
+call "%~dp0install-kiro.bat"
+call "%~dp0install-antigravity.bat"
 
 echo.
 echo =========================
-echo Everything Synced
+echo  Everything Synced
 echo =========================
+echo.
 
 pause
