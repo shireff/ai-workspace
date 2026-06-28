@@ -4,6 +4,16 @@
       "file": ".github/copilot-instructions.md"
     }
   ],
+  "github.copilot.chat.reviewSelection.instructions": [
+    {
+      "file": ".github/copilot-instructions.md"
+    }
+  ],
+  "github.copilot.chat.testGeneration.instructions": [
+    {
+      "file": ".github/copilot-instructions.md"
+    }
+  ],
   "files.exclude": {
     "dist/": true,
     "install/backup/": true,

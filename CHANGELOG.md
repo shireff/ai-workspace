@@ -7,30 +7,58 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [1.2.0] — 2026-06-28
+
+### Added
+
+- `install/setup.bat` — one-click Windows installer: auto-detects Kiro, Antigravity, VS Code, Cursor, WindSurf and installs to all
+- `install/setup.sh` — one-click Linux/macOS installer with identical detection logic
+- `.github/copilot-instructions.md` — tracked in git, VS Code/Cursor/WindSurf discover it on clone without any manual step
+- `.vscode/settings.json` — tracked in git, Copilot instructions applied to code generation, review, and test generation
+- `.vscode/extensions.json` and `.vscode/tasks.json` — shared with all users via git
+- `config.workspaceRoot` — generator writes copilot instructions to both `package/.github/` and workspace root `.github/`
+
+### Fixed
+
+- `build-copilot.cjs` now writes to 3 locations: `dist/`, `package/.github/`, and workspace root `.github/`
+- `.vscode/` removed from `.gitignore` so VS Code settings are shared on clone
+- `github.copilot.chat.reviewSelection.instructions` and `testGeneration.instructions` added alongside `codeGeneration.instructions`
+
+---
+
+## [1.1.0] — 2026-06-28
+
+### Added
+
+- 3 backend brain files: `server-actions.md`, `api-design.md`, `environment.md`
+- `tests/utils.test.cjs` — 17 unit tests for `utils.cjs`
+- `tests/build.test.cjs` — 14 integration tests (total: 31 tests)
+- `.github/workflows/build.yml` — CI with automated release tagging on push to main
+- Linux/Mac install shell scripts: `install-kiro.sh`, `install-antigravity.sh`, `sync.sh`, `backup.sh`, `update.sh`, `install.sh`
+- `.editorconfig`, `.gitattributes`, `.nvmrc`, `LICENSE`
+
+### Fixed
+
+- `build-kiro.cjs`: hardcoded folder list replaced with `config.sections`
+- `build-release.cjs`: added missing `copilot` step + per-step error handling
+- `build-copilot.cjs`: fixed raw string path + `section/filename` headers
+- `build-clean.cjs`: uses `config.distRoot` instead of `path.resolve("dist")`
+- `sync.bat`: added `%~dp0` prefix to `call` statements
+- All generators: `try/catch` + `process.exit(1)` on failure
+
+### Removed
+
+- `build-brain-old.cjs` — dead code
+- Ghost files from git: `cd`, `tree`, `node`, `npm`, `ai-workspace@1.0.0`
+
+---
+
 ## [1.0.0] — 2024-01-01
 
 ### Added
 
 - 23 brain files across 5 sections: `core`, `frontend`, `json`, `review`, `thinking`
-- Build pipeline with 8 generators: brain, manifest, kiro, antigravity, copilot, installers, readme, clean
-- Shared utilities: `config.cjs`, `utils.cjs` (walk, read, write, copyDir, getBrainFiles)
-- 3 AI targets: Kiro (`~/.kiro/steering/`), Antigravity (`~/.agents/brain/`), GitHub Copilot
-- Windows install scripts: `install.bat`, `install-kiro.bat`, `install-antigravity.bat`, `sync.bat`, `update.bat`, `backup.bat`
-- 14 build output validation tests
-- VS Code integration: `settings.json`, `extensions.json`, `tasks.json`
-- GitHub Actions CI workflow: build + test on push/PR
-- Node.js version pinning via `.nvmrc` and `engines` field
-- Full documentation: `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `ROADMAP.md`
-- `PROJECT_KNOWLEDGE.md` — technical reference for contributors and AI agents
-- Error handling in all generator scripts with `process.exit(1)` on failure
-- Gitflow branching: `main`, `develop`, `feature/*`, `bugfix/*`, `release/*`, `hotfix/*`
-
-### Fixed
-
-- `build-kiro.cjs`: replaced hardcoded folder list with `config.sections`
-- `build-release.cjs`: added missing `npm run copilot` step
-- `build-copilot.cjs`: fixed raw string path, improved section headers
-- `build-clean.cjs`: replaced `path.resolve("dist")` with `config.distRoot`
-- `sync.bat`: added `%~dp0` prefix to `call` statements
-- Removed ghost files from git: `cd`, `tree`, `node`, `npm`, `ai-workspace@1.0.0`
-- Removed dead code: `build-brain-old.cjs`
+- Build pipeline with 8 generators using shared `config.cjs` + `utils.cjs`
+- 3 AI targets: Kiro, Antigravity, GitHub Copilot
+- Windows install scripts
+- Gitflow branching: `main`, `develop`, `feature/*`
