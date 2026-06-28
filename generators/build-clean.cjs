@@ -1,19 +1,20 @@
 const fs = require("fs");
-const path = require("path");
 
-const dist = path.resolve("dist");
+const { distRoot } = require("./config.cjs");
 
-if (fs.existsSync(dist)) {
-  fs.rmSync(dist, {
-    recursive: true,
-    force: true,
-  });
+try {
+  if (fs.existsSync(distRoot)) {
+    fs.rmSync(distRoot, { recursive: true, force: true });
+  }
+
+  console.log("");
+  console.log("============================");
+  console.log(" Dist Cleaned");
+  console.log("============================");
+  console.log("");
+  console.log(distRoot);
+  console.log("");
+} catch (err) {
+  console.error(`\n[build-clean] Failed: ${err.message}`);
+  process.exit(1);
 }
-
-console.log("");
-console.log("============================");
-console.log(" Dist Cleaned");
-console.log("============================");
-console.log("");
-console.log(dist);
-console.log("");

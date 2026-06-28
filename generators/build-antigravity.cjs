@@ -1,46 +1,28 @@
 const fs = require("fs");
 const path = require("path");
 
-const ROOT = path.join(__dirname, "..");
-const DIST = path.join(ROOT, "dist");
-const OUTPUT = path.join(DIST, "antigravity");
+const config = require("./config.cjs");
+const { copyDir } = require("./utils.cjs");
 
-fs.rmSync(OUTPUT, {
-    recursive: true,
-    force: true
-});
+try {
+  const output = path.join(config.distRoot, "antigravity");
 
-fs.mkdirSync(OUTPUT, {
-    recursive: true
-});
+  // Remove stale output before rebuilding
+  fs.rmSync(output, { recursive: true, force: true });
+  fs.mkdirSync(output, { recursive: true });
 
-const source = path.join(ROOT, "brain");
+  // Antigravity receives a full mirror of brain/
+  copyDir(config.brainRoot, output);
 
-function copyRecursive(src, dest) {
-    const stat = fs.statSync(src);
-
-    if (stat.isDirectory()) {
-        fs.mkdirSync(dest, { recursive: true });
-
-        for (const file of fs.readdirSync(src)) {
-            copyRecursive(
-                path.join(src, file),
-                path.join(dest, file)
-            );
-        }
-
-        return;
-    }
-
-    fs.copyFileSync(src, dest);
+  console.log("");
+  console.log("============================");
+  console.log(" Antigravity Package Generated");
+  console.log("============================");
+  console.log("");
+  console.log(`  Source : ${config.brainRoot}`);
+  console.log(`  Output : ${output}`);
+  console.log("");
+} catch (err) {
+  console.error(`\n[build-antigravity] Failed: ${err.message}`);
+  process.exit(1);
 }
-
-copyRecursive(source, OUTPUT);
-
-console.log("");
-console.log("============================");
-console.log(" Antigravity Package Generated");
-console.log("============================");
-console.log("");
-console.log(OUTPUT);
-console.log("");
