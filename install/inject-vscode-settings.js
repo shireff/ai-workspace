@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * Injects Copilot global instructions into VS Code User settings.json
- * Works on Windows (Git Bash / CMD), Linux, and macOS.
+ * Uses inline `text` (not `file`) so instructions apply to ALL projects.
  *
- * Safe: appends only — never removes or rewrites existing settings.
- * Handles JSONC (comments + trailing commas).
+ * Safe: backs up before writing. Idempotent: updates stale entries.
  *
  * Usage:
  *   node install/inject-vscode-settings.js
+ *   npm run inject-vscode
  */
 
 const fs = require("fs");
@@ -17,15 +17,12 @@ const os = require("os");
 // ── Paths ─────────────────────────────────────────────────────────────────────
 
 const ROOT = path.join(__dirname, "..");
-const BRAIN_FILE = path.join(ROOT, ".github", "copilot-instructions.md")
-  .replace(/\\/g, "/");
 
 function getSettingsPath() {
-  const platform = process.platform;
-  if (platform === "win32") {
+  if (process.platform === "win32") {
     return path.join(process.env.APPDATA, "Code", "User", "settings.json");
   }
-  if (platform === "darwin") {
+  if (process.platform === "darwin") {
     return path.join(os.homedir(), "Library", "Application Support", "Code", "User", "settings.json");
   }
   return path.join(os.homedir(), ".config", "Code", "User", "settings.json");
@@ -40,51 +37,50 @@ if (!fs.existsSync(SETTINGS)) {
   process.exit(0);
 }
 
-if (!fs.existsSync(BRAIN_FILE)) {
-  console.error("[error] copilot-instructions.md not found. Run 'npm run all' first.");
-  console.error("Expected:", BRAIN_FILE);
+// ── Build inline instruction text from brain core files ───────────────────────
+// We use a compact summary instead of the full 1200-line file
+// so it fits cleanly in the settings JSON without hitting any size limits.
+
+const brainCore = path.join(ROOT, "brain");
+
+function readBrainSection(section, file) {
+  const p = path.join(brainCore, section, file);
+  if (!fs.existsSync(p)) return "";
+  return fs.readFileSync(p, "utf8").trim();
+}
+
+// Pull the most important sections for identity + behavior
+const identityText = readBrainSection("core", "identity.md");
+const workflowText = readBrainSection("core", "workflow.md");
+const qualityText  = readBrainSection("core", "quality.md");
+const reactText    = readBrainSection("frontend", "react.md");
+const tsText       = readBrainSection("frontend", "typescript.md");
+const nextjsText   = readBrainSection("frontend", "nextjs.md");
+
+const INSTRUCTIONS = [
+  identityText,
+  workflowText,
+  qualityText,
+  reactText,
+  tsText,
+  nextjsText,
+]
+  .filter(Boolean)
+  .join("\n\n---\n\n");
+
+if (!INSTRUCTIONS) {
+  console.error("[error] Could not read brain files. Run 'npm run all' first.");
   process.exit(1);
 }
 
-// ── Read ──────────────────────────────────────────────────────────────────────
+// ── Read and update settings ──────────────────────────────────────────────────
 
 let content = fs.readFileSync(SETTINGS, "utf8");
 
-// Check if already injected with the correct path
-if (content.includes(BRAIN_FILE)) {
-  console.log("[skip] Copilot instructions already up-to-date in VS Code settings.");
-  console.log("       File:", SETTINGS);
-  process.exit(0);
-}
+const SENTINEL = "AI-Workspace brain instructions";
+const alreadyInjected = content.includes(SENTINEL);
 
-// If injected but with a stale/wrong path — update it
-const stalePattern = /["']file["']\s*:\s*["'][^"']*copilot-instructions\.md["']/g;
-if (stalePattern.test(content)) {
-  console.log("Updating stale Copilot instructions path...");
-  const backup = SETTINGS + ".backup-" + Date.now();
-  fs.copyFileSync(SETTINGS, backup);
-  const updated = content.replace(
-    /("file"\s*:\s*")[^"]*copilot-instructions\.md"/g,
-    `$1${BRAIN_FILE}"`
-  );
-  fs.writeFileSync(SETTINGS, updated, "utf8");
-  console.log("");
-  console.log("======================================");
-  console.log(" VS Code Copilot Instructions Updated");
-  console.log("======================================");
-  console.log("");
-  console.log("  Settings : " + SETTINGS);
-  console.log("  Brain    : " + BRAIN_FILE);
-  console.log("  Backup   : " + backup);
-  console.log("");
-  console.log("  Next step: Ctrl+Shift+P → Reload Window");
-  console.log("");
-  process.exit(0);
-}
-
-// ── Inject ────────────────────────────────────────────────────────────────────
-// Inserts three keys before the final closing brace.
-// The result is valid JSONC — VS Code handles trailing commas natively.
+const instructionEntry = JSON.stringify([{ text: `${SENTINEL}\n\n${INSTRUCTIONS}` }]);
 
 const keys = [
   "github.copilot.chat.codeGeneration.instructions",
@@ -92,36 +88,59 @@ const keys = [
   "github.copilot.chat.testGeneration.instructions",
 ];
 
-const block = keys
-  .map((k) => `  "${k}": [{"file": "${BRAIN_FILE}"}],`)
-  .join("\n");
+// ── Backup ────────────────────────────────────────────────────────────────────
 
-// Replace the last } in the file
+const backup = SETTINGS + ".backup-" + Date.now();
+fs.copyFileSync(SETTINGS, backup);
+
+// ── Remove any existing copilot instruction keys (file or text) ───────────────
+// Strip lines containing these keys so we can rewrite cleanly
+const lines = content.split("\n");
+const filtered = [];
+let skipNext = false;
+
+for (let i = 0; i < lines.length; i++) {
+  const line = lines[i];
+  const isKey = keys.some((k) => line.includes(k));
+
+  if (isKey) {
+    // Skip this key line — it ends with ],
+    skipNext = false;
+    continue;
+  }
+  filtered.push(line);
+}
+
+content = filtered.join("\n");
+
+// ── Inject before final closing brace ────────────────────────────────────────
+
 const lastBrace = content.lastIndexOf("}");
 if (lastBrace === -1) {
   console.error("[error] Could not find closing brace in settings.json");
   process.exit(1);
 }
 
+const block = keys.map((k) => `  "${k}": ${instructionEntry},`).join("\n");
+
 const updated =
   content.slice(0, lastBrace) +
   "\n" + block + "\n" +
   content.slice(lastBrace);
 
-// ── Backup + Write ────────────────────────────────────────────────────────────
-
-const backup = SETTINGS + ".backup-" + Date.now();
-fs.copyFileSync(SETTINGS, backup);
 fs.writeFileSync(SETTINGS, updated, "utf8");
+
+// ── Report ────────────────────────────────────────────────────────────────────
 
 console.log("");
 console.log("======================================");
 console.log(" VS Code Copilot Instructions Injected");
 console.log("======================================");
 console.log("");
+console.log("  Mode     : inline text (applies to ALL projects)");
 console.log("  Settings : " + SETTINGS);
-console.log("  Brain    : " + BRAIN_FILE);
 console.log("  Backup   : " + backup);
+console.log("  Sections : identity, workflow, quality, react, typescript, nextjs");
 console.log("");
 console.log("  Next step: Ctrl+Shift+P → Reload Window");
 console.log("");
