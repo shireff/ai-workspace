@@ -38,8 +38,16 @@ These instructions apply to the entire workspace.
   );
   write(distDest, output);
 
-  // 2. Write directly to workspace .github/ so VS Code Copilot
-  //    discovers it without requiring a manual install step.
+  // 2. Write to package/.github/ so it is tracked in git and VS Code
+  //    Copilot discovers it automatically when the repo is opened.
+  const repoDest = path.join(
+    config.root,
+    ".github",
+    "copilot-instructions.md"
+  );
+  write(repoDest, output);
+
+  // 3. Write to workspace root .github/ for the AI-Workspace folder layout
   const workspaceDest = path.join(
     config.workspaceRoot,
     ".github",
@@ -54,6 +62,7 @@ These instructions apply to the entire workspace.
   console.log("");
   console.log(`  Files      : ${files.length}`);
   console.log(`  dist       : ${distDest}`);
+  console.log(`  repo       : ${repoDest}`);
   console.log(`  workspace  : ${workspaceDest}`);
   console.log("");
 } catch (err) {
