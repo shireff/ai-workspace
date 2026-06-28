@@ -5,5 +5,13 @@ Thumbs.db
 install/logs/
 install/backup/
 
+# Analysis reports — local only
+CODEBASE_IMPROVEMENTS.md
+FINAL_HEALTH_REPORT.md
+IMPLEMENTATION_REPORT.md
+REMAINING_ISSUES.md
+UPDATED_TODO.md
+TODO.md
+
 # Legacy nested package folder — replaced by root repo
 package/

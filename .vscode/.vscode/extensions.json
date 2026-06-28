@@ -1,8 +1,0 @@
-{
-  "recommendations": [
-    "esbenp.prettier-vscode",
-    "github.copilot",
-    "github.copilot-chat",
-    "DavidAnson.vscode-markdownlint"
-  ]
-}
