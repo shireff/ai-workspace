@@ -1,0 +1,17 @@
+{
+  "name": "ai-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+"scripts": {
+  "clean": "node generators/build-clean.cjs",
+  "brain": "node generators/build-brain.cjs",
+  "manifest": "node generators/build-manifest.cjs",
+  "kiro": "node generators/build-kiro.cjs",
+  "antigravity": "node generators/build-antigravity.cjs",
+  "installers": "node generators/build-installers.cjs",
+  "readme": "node generators/build-readme.cjs",
+"all": "npm run clean && npm run brain && npm run manifest && npm run kiro && npm run antigravity && npm run installers && npm run readme",
+"release": "node generators/build-release.cjs"
+}
+}
